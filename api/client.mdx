@@ -1,0 +1,159 @@
+---
+title: "Visdom Python client reference"
+description: "Complete reference for the visdom.Visdom() constructor, including all connection, authentication, logging, and proxy configuration options."
+---
+
+The `visdom.Visdom` class is the main entry point for all Python interactions with a Visdom server. Instantiating it establishes a connection to the server, sets up a WebSocket back-channel for receiving browser events, and configures optional authentication, logging, and proxy settings.
+
+```python
+import visdom
+
+vis = visdom.Visdom()
+```
+
+All plotting, utility, and management methods are called on the returned instance.
+
+## Constructor
+
+```python
+visdom.Visdom(
+    server="http://localhost",
+    port=8097,
+    base_url="/",
+    env="main",
+    raise_exceptions=None,
+    log_to_filename=None,
+    use_incoming_socket=True,
+    username=None,
+    password=None,
+    proxies=None,
+    offline=False,
+)
+```
+
+### Parameters
+
+<ParamField path="server" type="string" default="'http://localhost'">
+  Hostname of the Visdom server. Accepts a full URL including scheme, for example `"http://my-server.example.com"` or `"https://vis.internal"`.
+</ParamField>
+
+<ParamField path="port" type="int" default="8097">
+  Port the Visdom server is listening on.
+</ParamField>
+
+<ParamField path="base_url" type="string" default="'/'">
+  Base URL path for the Visdom server. Must start with `/` and must not end with `/`. Use this when the server is mounted at a sub-path, for example `"/visdom"`.
+</ParamField>
+
+<ParamField path="env" type="string" default="'main'">
+  Default environment to plot into when no `env` argument is supplied to individual plot calls. Environments are created automatically if they do not already exist.
+</ParamField>
+
+<ParamField path="raise_exceptions" type="bool" default="None">
+  When `True`, connection errors raise a `ConnectionError`. When `False`, errors are printed and the method returns `False`. The default `None` prints a deprecation warning and suppresses errors; this will change to `True` in a future release.
+</ParamField>
+
+<ParamField path="log_to_filename" type="string" default="None">
+  Path to a file where all plot and update events are appended in JSON format. The recorded log can be replayed later with `vis.replay_log()`. Required when `offline=True`.
+</ParamField>
+
+<ParamField path="use_incoming_socket" type="bool" default="True">
+  Opens a WebSocket connection back from the server to the Python client, enabling event callbacks registered with `vis.register_event_handler()`. Set to `False` to skip the socket and the five-second connection wait.
+</ParamField>
+
+<ParamField path="username" type="string" default="None">
+  Username for server authentication. Required when the server was started with the `-enable_login` flag. Must be paired with `password`.
+</ParamField>
+
+<ParamField path="password" type="string" default="None">
+  Plaintext password for server authentication. Visdom hashes it with SHA-256 before sending.
+</ParamField>
+
+<ParamField path="proxies" type="dict" default="None">
+  Dictionary mapping protocol names to proxy URLs, following the `requests` library convention. For example:
+
+  ```python
+  proxies={"http": "proxy.corp.example.com:3128"}
+  ```
+</ParamField>
+
+<ParamField path="offline" type="bool" default="False">
+  Run in offline mode. All plot and update calls are written to `log_to_filename` instead of being sent to the server. Commands that do not create or modify plots return `True` immediately. Requires `log_to_filename` to be set.
+</ParamField>
+
+### Deprecated parameters
+
+<Warning>
+  The following parameters are deprecated. Use `proxies` instead.
+</Warning>
+
+- **`http_proxy_host`** — Hostname of an HTTP proxy. Raises `DeprecationWarning`.
+- **`http_proxy_port`** — Port of an HTTP proxy. Raises `DeprecationWarning`.
+
+## Quick-start examples
+
+### Minimal connection
+
+```python
+import visdom
+import numpy as np
+
+vis = visdom.Visdom()
+
+vis.text("Hello, world!")
+vis.image(np.ones((3, 10, 10)))
+```
+
+### Custom server and environment
+
+```python
+vis = visdom.Visdom(
+    server="http://my-server.example.com",
+    port=9000,
+    env="experiment_01",
+)
+```
+
+### Authenticated server
+
+```python
+vis = visdom.Visdom(
+    server="http://my-server.example.com",
+    username="alice",
+    password="s3cr3t",
+)
+```
+
+### Offline logging and replay
+
+```python
+# Record all events to a file without a running server
+vis = visdom.Visdom(
+    offline=True,
+    log_to_filename="/tmp/visdom_log.json",
+)
+vis.line(Y=np.array([1, 2, 3]), X=np.array([0, 1, 2]))
+
+# Later, replay to a live server
+vis_live = visdom.Visdom()
+vis_live.replay_log("/tmp/visdom_log.json")
+```
+
+### Proxy configuration
+
+```python
+vis = visdom.Visdom(
+    proxies={"http": "proxy.corp.example.com:3128"},
+)
+```
+
+### Disabling the incoming socket
+
+```python
+# Skips the WebSocket handshake; faster startup, no event callbacks
+vis = visdom.Visdom(use_incoming_socket=False)
+```
+
+<Note>
+  Environments are automatically hierarchically organized by the first `_` in their name. For example, `"exp_run1"` and `"exp_run2"` both appear under the `"exp"` group in the UI.
+</Note>

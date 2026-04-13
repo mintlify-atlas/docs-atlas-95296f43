@@ -1,0 +1,101 @@
+---
+title: "Organize windows and views in Visdom"
+description: "Drag, resize, filter, and close visualization windows in Visdom. Save named view layouts and switch between them to keep your dashboard organized."
+---
+
+Visdom's browser UI gives you full control over how your visualization windows are arranged. You can move, resize, and close individual windows interactively, save named view layouts to switch between quickly, and use the filter to focus on the windows that matter most.
+
+## Working with windows
+
+Every plot or media object in Visdom lives in a **window** — a resizable, draggable pane with its own title bar.
+
+| Action | How |
+|--------|-----|
+| Move a window | Drag by the title bar |
+| Resize a window | Drag any edge |
+| Close a window | Click the × button |
+| Download (SVG) | Click the download icon |
+
+### Targeting a window programmatically
+
+Every visualization method accepts a `win` argument. Pass the ID returned by a previous call to update that exact window instead of creating a new one.
+
+```python
+import visdom, numpy as np
+
+vis = visdom.Visdom()
+
+win = vis.line(Y=np.array([1, 2, 3]), X=np.array([1, 2, 3]),
+               opts=dict(title='Loss'))
+
+# Append to the same window
+vis.line(Y=np.array([4]), X=np.array([4]), win=win, update='append')
+```
+
+### Closing windows programmatically
+
+```python
+# Close a specific window
+vis.close(win='my_win_id', env='main')
+
+# Close all windows in an environment
+vis.close(win=None, env='main')
+```
+
+### Reading window data
+
+```python
+# Get data for one window
+data = vis.get_window_data(env='main', win='my_win_id')
+
+# Get data for all windows in an environment
+all_data = vis.get_window_data(env='main', win=None)
+```
+
+## Filtering windows
+
+The **filter** input in the toolbar accepts a regular expression. Only windows whose titles match the regex are shown — useful when an environment contains many windows.
+
+```
+# Example: show only windows whose title starts with "loss"
+^loss
+```
+
+<Tip>
+  If you save your environment state before filtering, Visdom restores your full saved layout when you clear the filter.
+</Tip>
+
+## Views
+
+A **view** is a saved snapshot of every window's position and size within an environment. Views are independent of the window data itself — they only store layout information.
+
+Views are saved to `~/.visdom/view/layouts.json`.
+
+### Saving and loading views
+
+<Steps>
+  <Step title="Open the view manager">
+    Click the **folder icon** in the Visdom toolbar to open the view management dialog.
+  </Step>
+  <Step title="Save the current layout">
+    Enter a name and click **Save**. The current positions and sizes of all windows are stored under that name.
+  </Step>
+  <Step title="Reload a saved view">
+    Use the view dropdown in the toolbar to select a previously saved view. All windows snap back to their saved positions.
+  </Step>
+  <Step title="Fork a view">
+    To create a variation of an existing view, select it and save under a new name — this forks the layout without modifying the original.
+  </Step>
+</Steps>
+
+<Note>
+  Saved views are static. When you select a saved view and start moving windows, Visdom first copies the view to a "current" working view. Your changes won't affect the saved view until you explicitly save again.
+</Note>
+
+## Repacking windows
+
+Click the **repack** button (the 9-box grid icon) to automatically rearrange windows into a compact layout. Visdom tries to fill the available space while preserving the relative row and column ordering of your windows.
+
+<Note>
+  Because repacking relies on ReactGridLayout's row/column ordering, the result may differ slightly from what you expect. If the layout isn't quite right, drag windows manually after repacking.
+</Note>

@@ -1,0 +1,113 @@
+{
+  "projectType": "sdk-library",
+  "projectName": "Visdom",
+  "projectDescription": "A flexible Python visualization tool for creating, organizing, and sharing live, rich data visualizations powered by Plotly, with a web-based UI supporting plots, images, audio, video, and embeddings.",
+  "theme": "luma",
+  "primaryColor": "#156df1",
+  "lightColor": "#a6da95",
+  "darkColor": "#363a4f",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "quickstart",
+              "concepts"
+            ]
+          },
+          {
+            "group": "Server",
+            "pages": [
+              "server/setup",
+              "server/configuration",
+              "server/authentication"
+            ]
+          },
+          {
+            "group": "Guides",
+            "pages": [
+              "guides/environments",
+              "guides/windows-and-views",
+              "guides/callbacks",
+              "guides/customization"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Client",
+            "pages": [
+              "api/client",
+              "api/basic-visualizations",
+              "api/plotting",
+              "api/utility"
+            ]
+          },
+          {
+            "group": "Plot Options",
+            "pages": [
+              "api/generic-opts",
+              "api/plot-specific-opts"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Real-time visualization of plots, images, audio, video, and text in a browser UI",
+    "Support for Plotly-powered chart types: scatter, line, heatmap, bar, histogram, boxplot, surface, contour, mesh, and more",
+    "Environment (env) system for partitioning and sharing visualization spaces",
+    "Persistent state: visualizations are cached across sessions and can be saved/forked",
+    "Interactive callbacks: Python code can react to browser events (click, keypress, property update)",
+    "Editable plot parameters directly in the browser UI",
+    "t-SNE embeddings visualization with Barnes-Hut algorithm",
+    "Offline mode for logging visualizations to file for later replay",
+    "Authentication support with username/password login",
+    "Custom CSS styling via user config directory"
+  ],
+  "publicApiSurface": [
+    "visdom.Visdom(server, port, env, ...)",
+    "vis.image(img, opts)",
+    "vis.images(tensor, opts)",
+    "vis.text(text)",
+    "vis.properties(properties)",
+    "vis.audio(tensor_or_file, opts)",
+    "vis.video(tensor_or_file, opts)",
+    "vis.svg(svgstr_or_file)",
+    "vis.matplot(plot, opts)",
+    "vis.plotlyplot(figure)",
+    "vis.embeddings(features, labels)",
+    "vis.save(envs)",
+    "vis.scatter(X, Y, opts)",
+    "vis.line(Y, X, opts)",
+    "vis.stem(X, Y, opts)",
+    "vis.heatmap(X, opts)",
+    "vis.bar(X, Y, opts)",
+    "vis.histogram(X, opts)",
+    "vis.boxplot(X, opts)",
+    "vis.surf(X, opts)",
+    "vis.contour(X, opts)",
+    "vis.quiver(X, Y, opts)",
+    "vis.mesh(X, Y, opts)",
+    "vis.dual_axis_lines(X, Y1, Y2, opts)",
+    "vis.sunburst(parents, labels, values, opts)",
+    "vis.close(win, env)",
+    "vis.delete_env(eid)",
+    "vis.fork_env(prev_eid, eid)",
+    "vis.win_exists(win, env)",
+    "vis.get_env_list()",
+    "vis.get_window_data(env, win)",
+    "vis.check_connection(timeout_seconds)",
+    "vis.replay_log(log_filename)",
+    "vis.register_event_handler(handler, win_id)",
+    "vis.clear_event_handlers(win_id)"
+  ]
+}

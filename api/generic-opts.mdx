@@ -1,0 +1,184 @@
+---
+title: "Generic plot options shared across all Visdom charts"
+description: "Reference for opts shared across all Visdom visualization types: title, dimensions, axis labels, ticks, tick fonts, margins, and legend display."
+---
+
+Every Visdom plotting function accepts an optional `opts` dictionary that controls the appearance of the resulting window. The options described here apply to all chart types except `vis.image`, `vis.text`, `vis.video`, and `vis.audio`, which have their own smaller option sets. Pass `opts` as a plain Python dict using either syntax:
+
+```python
+# dict() constructor
+vis.line(Y, opts=dict(title="Loss over time", xlabel="Epoch", ylabel="Loss"))
+
+# dict literal
+vis.line(Y, opts={"title": "Loss over time", "xlabel": "Epoch", "ylabel": "Loss"})
+```
+
+---
+
+## Basic options
+
+<ParamField path="opts.title" type="string">
+  Figure title displayed above the plot.
+</ParamField>
+
+<ParamField path="opts.width" type="number">
+  Figure width in pixels.
+</ParamField>
+
+<ParamField path="opts.height" type="number">
+  Figure height in pixels.
+</ParamField>
+
+<ParamField path="opts.showlegend" type="boolean">
+  Whether to show the plot legend. Defaults to `true` when a `legend` option is also provided, otherwise `false`.
+</ParamField>
+
+---
+
+## Axes
+
+Both axes share the same set of options. Replace the `x` prefix with `y` for the corresponding y-axis option.
+
+### X-axis
+
+<ParamField path="opts.xtype" type="string">
+  Scale type for the x-axis. Accepted values: `'linear'` or `'log'`.
+</ParamField>
+
+<ParamField path="opts.xlabel" type="string">
+  Label text displayed along the x-axis.
+</ParamField>
+
+<ParamField path="opts.xtick" type="boolean">
+  Whether to show tick marks on the x-axis.
+</ParamField>
+
+<ParamField path="opts.xtickmin" type="number">
+  Value of the first (leftmost) tick on the x-axis.
+</ParamField>
+
+<ParamField path="opts.xtickmax" type="number">
+  Value of the last (rightmost) tick on the x-axis.
+</ParamField>
+
+<ParamField path="opts.xtickvals" type="list[number]">
+  Explicit list of tick positions on the x-axis. Overrides automatic tick placement.
+</ParamField>
+
+<ParamField path="opts.xticklabels" type="list[string]">
+  List of label strings for each tick on the x-axis. Must match the length of `xtickvals` when both are provided.
+</ParamField>
+
+<ParamField path="opts.xtickstep" type="number">
+  Distance between consecutive ticks on the x-axis. Used together with `xtickmin` and `xtickmax` to compute the number of ticks.
+</ParamField>
+
+<ParamField path="opts.xtickfont" type="dict">
+  Font styling for x-axis tick labels. Accepts a Plotly [font object](https://plotly.com/javascript/reference/layout/#layout-font), for example:
+
+  ```python
+  opts=dict(xtickfont={"family": "Courier New", "size": 12, "color": "#333"})
+  ```
+</ParamField>
+
+### Y-axis
+
+<ParamField path="opts.ytype" type="string">
+  Scale type for the y-axis. Accepted values: `'linear'` or `'log'`.
+</ParamField>
+
+<ParamField path="opts.ylabel" type="string">
+  Label text displayed along the y-axis.
+</ParamField>
+
+<ParamField path="opts.ytick" type="boolean">
+  Whether to show tick marks on the y-axis.
+</ParamField>
+
+<ParamField path="opts.ytickmin" type="number">
+  Value of the bottom tick on the y-axis.
+</ParamField>
+
+<ParamField path="opts.ytickmax" type="number">
+  Value of the top tick on the y-axis.
+</ParamField>
+
+<ParamField path="opts.ytickvals" type="list[number]">
+  Explicit list of tick positions on the y-axis.
+</ParamField>
+
+<ParamField path="opts.yticklabels" type="list[string]">
+  List of label strings for each tick on the y-axis.
+</ParamField>
+
+<ParamField path="opts.ytickstep" type="number">
+  Distance between consecutive ticks on the y-axis.
+</ParamField>
+
+<ParamField path="opts.ytickfont" type="dict">
+  Font styling for y-axis tick labels. Accepts a Plotly [font object](https://plotly.com/javascript/reference/layout/#layout-font).
+</ParamField>
+
+---
+
+## Margins
+
+All margin values are in pixels.
+
+<ParamField path="opts.marginleft" type="number">
+  Left margin in pixels. Default is `60` for 2D plots, `0` for 3D plots.
+</ParamField>
+
+<ParamField path="opts.marginright" type="number">
+  Right margin in pixels. Default is `60`.
+</ParamField>
+
+<ParamField path="opts.margintop" type="number">
+  Top margin in pixels. Default is `60` for 2D plots, `20` for 3D plots.
+</ParamField>
+
+<ParamField path="opts.marginbottom" type="number">
+  Bottom margin in pixels. Default is `60` for 2D plots, `0` for 3D plots.
+</ParamField>
+
+---
+
+## Advanced options
+
+### Passing arbitrary Plotly options
+
+Visdom maps a curated set of options to Plotly's layout and trace configuration. When you need to go beyond these, use `layoutopts` and `traceopts` to pass any option the Plotly backend accepts directly.
+
+<ParamField path="opts.layoutopts" type="dict">
+  A dict of additional layout options passed directly to the graph backend. The dict must be keyed by backend name (`'plotly'`).
+
+  ```python
+  opts=dict(
+      layoutopts={
+          "plotly": {"legend": {"x": 0, "y": 0}}
+      }
+  )
+  ```
+</ParamField>
+
+<ParamField path="opts.traceopts" type="dict">
+  A dict mapping trace names or integer indices to dicts of additional trace-level options for the graph backend.
+
+  ```python
+  opts=dict(
+      traceopts={
+          "plotly": {"myTrace": {"mode": "markers"}}
+      }
+  )
+  ```
+</ParamField>
+
+### WebGL rendering
+
+<ParamField path="opts.webgl" type="boolean" default="false">
+  Use WebGL instead of SVG for rendering the plot. WebGL is significantly faster when a plot contains a large number of points.
+
+  <Warning>
+    Browsers enforce a hard limit on the number of simultaneous WebGL contexts per page. Use this option sparingly to avoid hitting that limit.
+  </Warning>
+</ParamField>

@@ -1,0 +1,382 @@
+---
+title: "Plot types and chart methods in Visdom"
+description: "Reference for all Visdom plotting methods: scatter, line, stem, heatmap, bar, histogram, boxplot, surface, contour, quiver, mesh, and more."
+---
+
+Visdom wraps the most common scientific chart types through a clean Python API powered by Plotly. Every plotting method accepts an optional `win` to target an existing window, an optional `env` to route the plot to a specific environment, and an `opts` dict for styling. Methods return the `win` ID they wrote to.
+
+## Common parameters
+
+Most plotting methods share these parameters:
+
+| Parameter | Description |
+|-----------|-------------|
+| `win` | Target an existing window by ID. If `None`, a new window is created. |
+| `env` | Environment to plot into. Defaults to the client's default env (`main`). |
+| `opts` | Dict of plot options. See [Generic opts](/api/generic-opts) and [Plot-specific opts](/api/plot-specific-opts). |
+| `update` | For supported methods: `'append'`, `'replace'`, or `'remove'`. Creates the plot if it doesn't exist. |
+| `name` | Trace name to target when using `update` on a specific series. |
+
+---
+
+## vis.scatter
+
+Draw a 2D or 3D scatter plot.
+
+```python
+vis.scatter(X, Y=None, update=None, name=None, win=None, env=None, opts={})
+```
+
+- `X`: `Nx2` or `Nx3` tensor of point coordinates.
+- `Y`: Optional `N` tensor of integer labels (1 to K) — controls marker colors per class.
+
+```python
+import visdom, numpy as np
+
+vis = visdom.Visdom()
+
+X = np.random.randn(100, 2)
+Y = np.random.randint(1, 4, 100)  # 3 classes
+
+vis.scatter(X, Y, opts=dict(
+    markersize=10,
+    legend=['Class 1', 'Class 2', 'Class 3'],
+    title='Scatter demo'
+))
+```
+
+**Updating a scatter plot:**
+
+```python
+win = vis.scatter(X=np.random.randn(50, 2))
+vis.scatter(X=np.random.randn(10, 2), win=win, update='append')
+```
+
+---
+
+## vis.line
+
+Draw a line plot. Supports live appending for training curves.
+
+```python
+vis.line(Y, X=None, update=None, name=None, win=None, env=None, opts={})
+```
+
+- `Y`: `N` or `NxM` tensor — values of M lines over N points.
+- `X`: Optional `N` or `NxM` tensor of x-axis values. If `N`, all lines share the same x values.
+
+```python
+import numpy as np
+
+Y = np.column_stack([np.sin(np.linspace(0, 2*np.pi, 100)),
+                     np.cos(np.linspace(0, 2*np.pi, 100))])
+X = np.linspace(0, 2*np.pi, 100)
+
+vis.line(Y=Y, X=X, opts=dict(legend=['sin', 'cos'], title='Trig functions'))
+```
+
+**Live training curve:**
+
+```python
+win = None
+for step in range(100):
+    loss = 1.0 / (step + 1)
+    win = vis.line(
+        Y=np.array([loss]),
+        X=np.array([step]),
+        win=win,
+        update='append' if win else None,
+        opts=dict(title='Training loss')
+    )
+```
+
+<Tip>
+  Click the **`~`** button in the top-right of a line plot window to enable Savitzky-Golay smoothing for noisy curves.
+</Tip>
+
+---
+
+## vis.stem
+
+Draw a stem plot.
+
+```python
+vis.stem(X, Y=None, win=None, env=None, opts={})
+```
+
+- `X`: `N` or `NxM` tensor of values.
+- `Y`: Optional `N` or `NxM` tensor of timestamps.
+
+```python
+vis.stem(X=np.random.randn(50), opts=dict(title='Stem plot'))
+```
+
+---
+
+## vis.heatmap
+
+Draw a heatmap from a 2D matrix.
+
+```python
+vis.heatmap(X, win=None, env=None, opts={})
+```
+
+- `X`: `NxM` matrix of values.
+
+Supports incremental updates:
+
+| `update` value | Behavior |
+|----------------|----------|
+| `'appendRow'` | Append a row to the bottom |
+| `'appendColumn'` | Append a column to the right |
+| `'prependRow'` | Prepend a row to the top |
+| `'prependColumn'` | Prepend a column to the left |
+| `'replace'` | Replace all data |
+| `'remove'` | Remove the plot |
+
+```python
+data = np.random.rand(10, 10)
+vis.heatmap(data, opts=dict(
+    colormap='Viridis',
+    columnnames=list('ABCDEFGHIJ'),
+    rownames=[str(i) for i in range(10)]
+))
+```
+
+---
+
+## vis.bar
+
+Draw a regular, stacked, or grouped bar chart.
+
+```python
+vis.bar(X, Y=None, win=None, env=None, opts={})
+```
+
+- `X`: `N` or `NxM` tensor of bar heights. Multiple columns are stacked or grouped.
+- `Y`: Optional `N` tensor of x-axis values.
+
+```python
+vis.bar(
+    X=np.array([[1, 2], [3, 1], [2, 4]]),
+    opts=dict(stacked=False, legend=['Group A', 'Group B'],
+              rownames=['Jan', 'Feb', 'Mar'])
+)
+```
+
+---
+
+## vis.histogram
+
+Draw a histogram.
+
+```python
+vis.histogram(X, win=None, env=None, opts={})
+```
+
+- `X`: `N` tensor of data values.
+
+```python
+vis.histogram(X=np.random.randn(1000), opts=dict(numbins=50, title='Normal distribution'))
+```
+
+---
+
+## vis.boxplot
+
+Draw boxplots.
+
+```python
+vis.boxplot(X, win=None, env=None, opts={})
+```
+
+- `X`: `N` or `NxM` tensor. Each column produces one box.
+
+```python
+vis.boxplot(
+    X=np.random.randn(100, 3),
+    opts=dict(legend=['A', 'B', 'C'])
+)
+```
+
+---
+
+## vis.surf
+
+Draw a 3D surface plot.
+
+```python
+vis.surf(X, win=None, env=None, opts={})
+```
+
+- `X`: `NxM` matrix of surface heights.
+
+```python
+x = np.linspace(-3, 3, 50)
+X, Y = np.meshgrid(x, x)
+Z = np.sin(np.sqrt(X**2 + Y**2))
+vis.surf(Z, opts=dict(colormap='Viridis'))
+```
+
+---
+
+## vis.contour
+
+Draw a contour plot.
+
+```python
+vis.contour(X, win=None, env=None, opts={})
+```
+
+- `X`: `NxM` matrix of values.
+
+```python
+vis.contour(Z, opts=dict(colormap='Electric'))
+```
+
+---
+
+## vis.quiver
+
+Draw a quiver (vector field) plot.
+
+```python
+vis.quiver(X, Y, gridX=None, gridY=None, win=None, env=None, opts={})
+```
+
+- `X`, `Y`: `NxM` tensors defining arrow x and y components.
+- `gridX`, `gridY`: Optional `NxM` tensors for arrow origin offsets. Defaults to a regular grid.
+
+```python
+x = np.linspace(-1, 1, 10)
+gx, gy = np.meshgrid(x, x)
+vis.quiver(X=gy, Y=gx, opts=dict(normalize=0.5, arrowheads=True))
+```
+
+---
+
+## vis.mesh
+
+Draw a 3D mesh plot.
+
+```python
+vis.mesh(X, Y=None, win=None, env=None, opts={})
+```
+
+- `X`: `Nx2` or `Nx3` matrix of vertex coordinates.
+- `Y`: Optional `Mx2` or `Mx3` matrix defining polygons/faces.
+
+```python
+vis.mesh(X=np.random.randn(20, 3), opts=dict(opacity=0.5))
+```
+
+---
+
+## vis.dual_axis_lines
+
+Draw a line plot with two independent Y axes.
+
+```python
+vis.dual_axis_lines(X, Y1, Y2, win=None, env=None, opts={})
+```
+
+- `X`: 1D numpy array for the x range.
+- `Y1`, `Y2`: 1D numpy arrays with the same length as `X`.
+
+```python
+x = np.linspace(0, 10, 100)
+vis.dual_axis_lines(
+    X=x,
+    Y1=np.sin(x),
+    Y2=np.exp(x / 5),
+    opts=dict(
+        name_y1='sin(x)',
+        name_y2='exp(x/5)',
+        side='right',
+        title='Dual axis demo'
+    )
+)
+```
+
+---
+
+## vis.sunburst
+
+Draw a sunburst (hierarchical pie) chart.
+
+```python
+vis.sunburst(labels, parents, values=None, win=None, env=None, opts={})
+```
+
+- `labels`: Array of sector label strings. Must be the same length as `parents`.
+- `parents`: Array defining the parent of each sector. Use `''` for root-level sectors.
+- `values`: Optional array of numeric values shown on hover. Must be the same length as `labels`.
+
+```python
+import numpy as np
+
+vis.sunburst(
+    labels=np.array(['root', 'A', 'B', 'A1', 'A2']),
+    parents=np.array(['', 'root', 'root', 'A', 'A']),
+    values=np.array([0, 10, 20, 5, 5]),
+    opts=dict(opacity=0.8)
+)
+```
+
+---
+
+## vis.pie
+
+Draw a pie chart.
+
+```python
+vis.pie(X, win=None, env=None, opts={})
+```
+
+- `X`: 1D tensor of non-negative values (slice sizes).
+
+```python
+import numpy as np
+
+vis.pie(
+    X=np.array([30, 20, 50]),
+    opts=dict(legend=['A', 'B', 'C'], title='Pie chart')
+)
+```
+
+---
+
+## Network graph
+
+Draw a graph from an edge list.
+
+```python
+vis.graph(edges, edgeLabels=None, nodeLabels=None, win=None, env=None, opts={})
+```
+
+- `edges`: 2D matrix of shape `[E, 2]` where each row is `[source, dest]`. Node values must be in range `[0, n_nodes-1]`.
+- `edgeLabels`: Optional list of custom edge label strings (length = number of edges).
+- `nodeLabels`: Optional list of custom node label strings (length = number of nodes).
+
+```python
+edges = np.array([[0, 1], [1, 2], [2, 0]])
+vis.graph(edges, opts=dict(directed=True, showEdgeLabels=True))
+```
+
+---
+
+## Custom Plotly charts
+
+For chart types not wrapped by Visdom, send raw Plotly `data` and `layout` dicts directly:
+
+```python
+trace = dict(
+    x=[1, 2, 3], y=[4, 5, 6],
+    mode='markers+lines', type='custom',
+    marker={'color': 'red', 'symbol': 104, 'size': '10'},
+    text=['one', 'two', 'three'], name='1st Trace'
+)
+layout = dict(title='Custom Plotly', xaxis={'title': 'x'}, yaxis={'title': 'y'})
+
+vis._send({'data': [trace], 'layout': layout, 'win': 'mywin'})
+```

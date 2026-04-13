@@ -1,0 +1,61 @@
+---
+title: "Install and run the Visdom server"
+description: "Install the Visdom package via pip or directly from GitHub, launch the server with the visdom command, and open the web UI at localhost:8097."
+---
+
+Visdom bundles both a Python client and a web server into a single package. Once installed, a single command starts the server and makes the visualization dashboard available in your browser.
+
+<Steps>
+  <Step title="Install Visdom">
+    Install the latest release from PyPI:
+
+    ```bash
+    pip install visdom
+    ```
+
+    To install the latest development version directly from source:
+
+    ```bash
+    pip install git+https://github.com/fossasia/visdom
+    ```
+  </Step>
+
+  <Step title="Start the server">
+    Run the `visdom` command from your terminal:
+
+    ```bash
+    visdom
+    ```
+
+    This is equivalent to running:
+
+    ```bash
+    python -m visdom.server
+    ```
+
+    When the server starts you will see output similar to:
+
+    ```
+    It's Alive!
+    You can navigate to http://localhost:8097
+    ```
+  </Step>
+
+  <Step title="Open the web UI">
+    Navigate to [http://localhost:8097](http://localhost:8097) in your browser. You will see the Visdom dashboard, ready to receive visualizations from your Python scripts.
+  </Step>
+</Steps>
+
+<Tip>
+  If you are running Visdom on a remote machine and cannot reach port 8097 directly, add the following line to your local `~/.ssh/config` to forward the port over SSH:
+
+  ```
+  LocalForward 127.0.0.1:8097 127.0.0.1:8097
+  ```
+
+  Then open an SSH connection to the remote host and browse to `http://localhost:8097` on your local machine.
+</Tip>
+
+<Note>
+  The Visdom server process must stay running for visualizations to be served. For long-running training jobs or experiments, start the server inside a `screen` or `tmux` session so it persists after you disconnect from the terminal.
+</Note>

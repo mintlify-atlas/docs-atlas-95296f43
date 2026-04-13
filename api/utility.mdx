@@ -1,0 +1,269 @@
+---
+title: "Visdom utility methods reference"
+description: "Reference for Visdom utility methods: manage windows and environments, check server connectivity, replay log files, and register browser event callbacks."
+---
+
+Beyond visualization methods, the Visdom client provides utility methods for managing windows and environments, checking server connectivity, and replaying logged sessions. These methods let you control the state of your Visdom server programmatically.
+
+## vis.close
+
+Close a window, or all windows in an environment.
+
+```python
+vis.close(win=None, env=None)
+```
+
+<ParamField path="win" type="string">
+  ID of the window to close. Set to `None` to close all windows in the environment.
+</ParamField>
+
+<ParamField path="env" type="string">
+  Environment to operate on. Defaults to the client's default env.
+</ParamField>
+
+```python
+# Close a specific window
+vis.close(win='loss_plot', env='training')
+
+# Close all windows in an environment
+vis.close(win=None, env='training')
+```
+
+---
+
+## vis.delete_env
+
+Delete an environment entirely, removing all its windows and data.
+
+```python
+vis.delete_env(eid)
+```
+
+<ParamField path="eid" type="string" required>
+  ID of the environment to delete.
+</ParamField>
+
+<Warning>
+  `delete_env` is **irreversible**. All data for the environment is permanently removed. Do not use unless you are certain you want to delete the environment.
+</Warning>
+
+```python
+vis.delete_env('old_experiment')
+```
+
+---
+
+## vis.fork_env
+
+Fork an existing environment to a new environment ID, copying all its windows and state.
+
+```python
+vis.fork_env(prev_eid, eid)
+```
+
+<ParamField path="prev_eid" type="string" required>
+  ID of the environment to fork from. Must already exist on the server.
+</ParamField>
+
+<ParamField path="eid" type="string" required>
+  ID for the new forked environment.
+</ParamField>
+
+```python
+# Snapshot the 'training' env before making changes
+vis.fork_env('training', 'training_snapshot_epoch10')
+```
+
+<Note>
+  An exception is raised if `prev_eid` does not exist on the server.
+</Note>
+
+---
+
+## vis.win_exists
+
+Check whether a window exists in an environment.
+
+```python
+vis.win_exists(win, env=None)
+```
+
+<ParamField path="win" type="string" required>
+  Window ID to check.
+</ParamField>
+
+<ParamField path="env" type="string">
+  Environment to search in. Defaults to the client's default env. Returns `None` if the check fails.
+</ParamField>
+
+```python
+if vis.win_exists('loss_plot', env='training'):
+    vis.line(Y=np.array([loss]), X=np.array([step]),
+             win='loss_plot', update='append')
+else:
+    vis.line(Y=np.array([loss]), X=np.array([step]),
+             win='loss_plot', opts=dict(title='Loss'))
+```
+
+---
+
+## vis.get_env_list
+
+Return a list of all environment names currently on the server.
+
+```python
+vis.get_env_list()
+```
+
+Returns a `list` of environment ID strings.
+
+```python
+envs = vis.get_env_list()
+print(envs)  # ['main', 'training', 'validation']
+```
+
+---
+
+## vis.get_window_data
+
+Retrieve the current data and layout stored for a window.
+
+```python
+vis.get_window_data(env, win)
+```
+
+<ParamField path="env" type="string" required>
+  Environment to look in.
+</ParamField>
+
+<ParamField path="win" type="string">
+  Window ID to retrieve. Set to `None` to return data for all windows in the environment.
+</ParamField>
+
+```python
+# Single window
+data = vis.get_window_data(env='main', win='loss_plot')
+
+# All windows in an environment
+all_data = vis.get_window_data(env='main', win=None)
+```
+
+---
+
+## vis.check_connection
+
+Check whether the Visdom server is reachable.
+
+```python
+vis.check_connection(timeout_seconds=0)
+```
+
+<ParamField path="timeout_seconds" type="number">
+  Number of seconds to wait for the server to become available. Useful at startup. Default: `0` (no wait).
+</ParamField>
+
+Returns `True` if connected, `False` otherwise.
+
+```python
+if not vis.check_connection(timeout_seconds=5):
+    raise RuntimeError("Visdom server not reachable after 5 seconds")
+```
+
+---
+
+## vis.replay_log
+
+Replay a previously recorded log file to the current server, restoring all the visualizations captured in that log.
+
+```python
+vis.replay_log(log_filename)
+```
+
+<ParamField path="log_filename" type="string" required>
+  Path to the log file to replay.
+</ParamField>
+
+Log files are created by setting `log_to_filename` on the Visdom constructor:
+
+```python
+# Record all plot calls to a file
+vis = visdom.Visdom(log_to_filename='/tmp/visdom_session.log')
+vis.line(Y=np.array([1, 2, 3]), X=np.array([1, 2, 3]))
+
+# Later: replay on any server
+vis2 = visdom.Visdom()
+vis2.replay_log('/tmp/visdom_session.log')
+```
+
+---
+
+## vis.update_window_opts
+
+Push new layout options to an existing window without changing its data.
+
+```python
+vis.update_window_opts(win, opts, env=None)
+```
+
+<ParamField path="win" type="string" required>
+  ID of the window to update.
+</ParamField>
+
+<ParamField path="opts" type="dict" required>
+  New options to apply to the window layout (title, axis labels, etc.). Accepts the same generic opts as any plot call.
+</ParamField>
+
+<ParamField path="env" type="string">
+  Environment the window lives in. Defaults to the client's default env.
+</ParamField>
+
+```python
+# Create a line plot, then update its title without re-sending data
+win = vis.line(Y=np.array([1, 2, 3]), X=np.array([1, 2, 3]))
+vis.update_window_opts(win=win, opts=dict(title='Updated title', xlabel='Step'))
+```
+
+---
+
+## vis.register_event_handler
+
+Register a Python callback function for a window. Called when browser events (click, keypress, property update, close) occur on that window.
+
+```python
+vis.register_event_handler(handler, win_id)
+```
+
+<ParamField path="handler" type="callable" required>
+  Function that receives a single `event` dict argument.
+</ParamField>
+
+<ParamField path="win_id" type="string" required>
+  ID of the window to subscribe to.
+</ParamField>
+
+See [Callbacks guide](/guides/callbacks) for the full event dict schema and all event types.
+
+```python
+def on_event(event):
+    print(event['event_type'], event['target'])
+
+vis.register_event_handler(on_event, win_id='my_window')
+```
+
+---
+
+## vis.clear_event_handlers
+
+Remove all registered callback handlers from a window.
+
+```python
+vis.clear_event_handlers(win_id)
+```
+
+<ParamField path="win_id" type="string" required>
+  ID of the window to clear handlers from.
+</ParamField>
+
+```python
+vis.clear_event_handlers(win_id='my_window')
+```

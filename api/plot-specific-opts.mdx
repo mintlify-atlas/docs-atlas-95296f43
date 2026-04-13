@@ -1,0 +1,474 @@
+---
+title: "Plot-specific opts for each Visdom visualization type"
+description: "Reference for visualization-specific opts in Visdom: marker styles for scatter, fill and dash for line, colormaps for heatmap/surf/contour, and more."
+---
+
+In addition to the [generic options](/api/generic-opts) shared by all chart types, each Visdom visualization accepts a set of options that control behaviour unique to that chart. All options are passed through the same `opts` dict. The sections below are grouped by chart type.
+
+<Note>
+  Options listed here are in addition to the generic opts. You can freely combine plot-specific and generic opts in a single `opts` dict.
+</Note>
+
+---
+
+<AccordionGroup>
+
+<Accordion title="vis.scatter">
+
+Draws a 2D or 3D scatter plot. An optional label tensor `Y` maps each point to a discrete class, reflected in marker colors.
+
+<ParamField path="opts.markersymbol" type="string" default="'dot'">
+  Marker symbol to use for all points. Accepts any Plotly marker symbol name (e.g. `'circle'`, `'square'`, `'diamond'`).
+</ParamField>
+
+<ParamField path="opts.markersize" type="number" default="10">
+  Size of each marker in pixels.
+</ParamField>
+
+<ParamField path="opts.markercolor" type="np.ndarray">
+  Per-marker color as an integer numpy array with values in `[0, 255]`. Accepted shapes:
+
+  | Shape | Interpretation |
+  |-------|---------------|
+  | `N` | Single intensity per point. `0` = black, `255` = red. |
+  | `N x 3` | RGB color per point. |
+  | `K` | Single intensity shared by all points of each label class. |
+  | `K x 3` | RGB color shared by all points of each label class. |
+
+  `N` is the number of data points and `K` is the number of label classes.
+</ParamField>
+
+<ParamField path="opts.markerborderwidth" type="float" default="0.5">
+  Line width of the marker border.
+</ParamField>
+
+<ParamField path="opts.legend" type="list[string]">
+  Legend entry label for each trace.
+</ParamField>
+
+<ParamField path="opts.textlabels" type="list[string]">
+  Per-point text label displayed next to each marker. List length must equal the number of data points.
+</ParamField>
+
+<ParamField path="opts.webgl" type="boolean" default="false">
+  Use WebGL rendering. Faster for plots with many points. See the [WebGL note](/api/generic-opts#webgl-rendering).
+</ParamField>
+
+```python
+import numpy as np
+import visdom
+
+vis = visdom.Visdom()
+
+X = np.random.randn(100, 2)
+Y = np.random.randint(1, 3, 100)  # labels 1 or 2
+
+vis.scatter(X, Y, opts=dict(
+    markersymbol="circle",
+    markersize=8,
+    legend=["Class A", "Class B"],
+))
+```
+
+</Accordion>
+
+<Accordion title="vis.line">
+
+Draws a line plot. Supports per-line styling through `dash` and `linecolor`.
+
+<ParamField path="opts.fillarea" type="boolean">
+  Fill the area between the line and the x-axis.
+</ParamField>
+
+<ParamField path="opts.markers" type="boolean" default="false">
+  Show markers at each data point along the line.
+</ParamField>
+
+<ParamField path="opts.markersymbol" type="string" default="'dot'">
+  Marker symbol when `markers` is `true`.
+</ParamField>
+
+<ParamField path="opts.markersize" type="number" default="10">
+  Marker size in pixels when `markers` is `true`.
+</ParamField>
+
+<ParamField path="opts.linecolor" type="np.ndarray">
+  RGB color for each line as a `K x 3` integer numpy array with values in `[0, 255]`. `K` must equal the number of lines being drawn.
+</ParamField>
+
+<ParamField path="opts.dash" type="np.ndarray">
+  Dash style for each line. Array of strings with one entry per line. Accepted values: `'solid'`, `'dash'`, `'dashdot'`. Array length must match the number of lines.
+</ParamField>
+
+<ParamField path="opts.legend" type="list[string]">
+  Legend entry label for each line.
+</ParamField>
+
+<ParamField path="opts.webgl" type="boolean" default="false">
+  Use WebGL rendering.
+</ParamField>
+
+```python
+import numpy as np
+import visdom
+
+vis = visdom.Visdom()
+
+Y = np.column_stack([np.sin(np.linspace(0, 2 * np.pi, 50)),
+                     np.cos(np.linspace(0, 2 * np.pi, 50))])
+
+vis.line(Y, opts=dict(
+    legend=["sin", "cos"],
+    dash=np.array(["solid", "dash"]),
+    linecolor=np.array([[0, 128, 255], [255, 80, 0]]),
+))
+```
+
+</Accordion>
+
+<Accordion title="vis.stem">
+
+Draws a stem plot (vertical lines from the x-axis to each data point).
+
+<ParamField path="opts.colormap" type="string" default="'Viridis'">
+  Named colormap used to color the stem lines. Accepts any Plotly colorscale name.
+</ParamField>
+
+<ParamField path="opts.legend" type="list[string]">
+  Legend entry label for each time series.
+</ParamField>
+
+</Accordion>
+
+<Accordion title="vis.heatmap">
+
+Draws a heatmap from an `N x M` matrix. Values are mapped to colors via a colormap.
+
+<ParamField path="opts.colormap" type="string" default="'Viridis'">
+  Named colormap for the heatmap. Accepts any Plotly colorscale name.
+</ParamField>
+
+<ParamField path="opts.xmin" type="number">
+  Values below this threshold are clipped to the bottom of the color scale. Defaults to the minimum value in `X`.
+</ParamField>
+
+<ParamField path="opts.xmax" type="number">
+  Values above this threshold are clipped to the top of the color scale. Defaults to the maximum value in `X`.
+</ParamField>
+
+<ParamField path="opts.columnnames" type="list[string]">
+  Labels for each column (x-axis tick labels).
+</ParamField>
+
+<ParamField path="opts.rownames" type="list[string]">
+  Labels for each row (y-axis tick labels).
+</ParamField>
+
+<ParamField path="opts.nancolor" type="string" default="None">
+  Color used to render `NaN` cells. When `None`, `NaN` cells are rendered as transparent.
+</ParamField>
+
+```python
+import numpy as np
+import visdom
+
+vis = visdom.Visdom()
+
+data = np.random.rand(5, 5)
+data[2, 2] = float("nan")
+
+vis.heatmap(data, opts=dict(
+    colormap="RdBu",
+    columnnames=["A", "B", "C", "D", "E"],
+    rownames=["r1", "r2", "r3", "r4", "r5"],
+    nancolor="#cccccc",
+))
+```
+
+</Accordion>
+
+<Accordion title="vis.bar">
+
+Draws a regular, stacked, or grouped bar chart.
+
+<ParamField path="opts.rownames" type="list[string]">
+  Labels for each bar group along the x-axis.
+</ParamField>
+
+<ParamField path="opts.stacked" type="boolean">
+  When `true`, multiple data columns are stacked. When `false` (default), they are grouped side by side.
+</ParamField>
+
+<ParamField path="opts.legend" type="list[string]">
+  Legend entry label for each data column.
+</ParamField>
+
+</Accordion>
+
+<Accordion title="vis.histogram">
+
+Draws a histogram of a 1-D data array.
+
+<ParamField path="opts.numbins" type="number" default="30">
+  Number of bins in the histogram.
+</ParamField>
+
+</Accordion>
+
+<Accordion title="vis.boxplot">
+
+Draws one or more box-and-whisker plots from an `N` or `N x M` data matrix.
+
+<ParamField path="opts.legend" type="list[string]">
+  Label for each column in the input matrix. Displayed on the x-axis and in the legend.
+</ParamField>
+
+</Accordion>
+
+<Accordion title="vis.surf">
+
+Draws a 3D surface plot from an `N x M` elevation matrix.
+
+<ParamField path="opts.colormap" type="string" default="'Viridis'">
+  Named colormap for the surface. Accepts any Plotly colorscale name.
+</ParamField>
+
+<ParamField path="opts.xmin" type="number">
+  Clip minimum value. Defaults to the minimum value in `X`.
+</ParamField>
+
+<ParamField path="opts.xmax" type="number">
+  Clip maximum value. Defaults to the maximum value in `X`.
+</ParamField>
+
+</Accordion>
+
+<Accordion title="vis.contour">
+
+Draws a 2D contour plot from an `N x M` matrix.
+
+<ParamField path="opts.colormap" type="string" default="'Viridis'">
+  Named colormap for the contour fills. Accepts any Plotly colorscale name.
+</ParamField>
+
+<ParamField path="opts.xmin" type="number">
+  Clip minimum value. Defaults to the minimum value in `X`.
+</ParamField>
+
+<ParamField path="opts.xmax" type="number">
+  Clip maximum value. Defaults to the maximum value in `X`.
+</ParamField>
+
+</Accordion>
+
+<Accordion title="vis.quiver">
+
+Draws a quiver (vector field) plot. Arrow direction and magnitude come from the `X` and `Y` component matrices.
+
+<ParamField path="opts.normalize" type="number">
+  Scale the longest arrow to this length. All other arrows are scaled proportionally. When not set, arrows use their raw magnitudes.
+</ParamField>
+
+<ParamField path="opts.arrowheads" type="boolean" default="true">
+  Whether to render arrowheads at the tip of each vector.
+</ParamField>
+
+</Accordion>
+
+<Accordion title="vis.mesh">
+
+Draws a 3D mesh plot from vertices (`N x 2` or `N x 3`) and optional polygon faces.
+
+<ParamField path="opts.color" type="string">
+  Fill color of the mesh polygons. Accepts any CSS color string (e.g. `'blue'`, `'#ff6600'`).
+</ParamField>
+
+<ParamField path="opts.opacity" type="number">
+  Opacity of the mesh polygons. Must be a number between `0` (fully transparent) and `1` (fully opaque).
+</ParamField>
+
+</Accordion>
+
+<Accordion title="vis.dual_axis_lines">
+
+Draws a line plot with two independent y-axes — useful for overlaying series with different scales.
+
+<ParamField path="opts.height" type="number">
+  Height of the plot in pixels.
+</ParamField>
+
+<ParamField path="opts.width" type="number">
+  Width of the plot in pixels.
+</ParamField>
+
+<ParamField path="opts.name_y1" type="string">
+  Axis title for the primary (left) y-axis.
+</ParamField>
+
+<ParamField path="opts.name_y2" type="string">
+  Axis title for the secondary y-axis.
+</ParamField>
+
+<ParamField path="opts.title" type="string">
+  Plot title.
+</ParamField>
+
+<ParamField path="opts.color_title_y1" type="string">
+  Color of the primary y-axis title text.
+</ParamField>
+
+<ParamField path="opts.color_tick_y1" type="string">
+  Color of the primary y-axis tick labels.
+</ParamField>
+
+<ParamField path="opts.color_title_y2" type="string">
+  Color of the secondary y-axis title text.
+</ParamField>
+
+<ParamField path="opts.color_tick_y2" type="string">
+  Color of the secondary y-axis tick labels.
+</ParamField>
+
+<ParamField path="opts.side" type="string">
+  Side of the plot on which to place the secondary y-axis. Accepted values: `'right'` or `'left'`.
+</ParamField>
+
+<ParamField path="opts.showlegend" type="boolean">
+  Whether to display the legend.
+</ParamField>
+
+<ParamField path="opts.top" type="number">
+  Top margin of the plot in pixels.
+</ParamField>
+
+<ParamField path="opts.bottom" type="number">
+  Bottom margin of the plot in pixels.
+</ParamField>
+
+<ParamField path="opts.right" type="number">
+  Right margin of the plot in pixels.
+</ParamField>
+
+<ParamField path="opts.left" type="number">
+  Left margin of the plot in pixels.
+</ParamField>
+
+```python
+import numpy as np
+import visdom
+
+vis = visdom.Visdom()
+
+x = np.linspace(0, 10, 100)
+
+vis.dual_axis_lines(
+    x,
+    np.sin(x),
+    np.exp(x / 5),
+    opts=dict(
+        title="Sine and exponential",
+        name_y1="sin(x)",
+        name_y2="exp(x/5)",
+        side="right",
+        showlegend=True,
+    ),
+)
+```
+
+</Accordion>
+
+<Accordion title="vis.sunburst">
+
+Draws a sunburst (radial hierarchy) chart from `labels` and `parents` arrays. Note: the first positional argument is `labels`, followed by `parents`.
+
+<ParamField path="opts.size" type="int">
+  Font size for sector labels (`outsidetextfont.size` in Plotly).
+</ParamField>
+
+<ParamField path="opts.font_color" type="string">
+  Font color for sector labels. Accepts any CSS color string.
+</ParamField>
+
+<ParamField path="opts.opacity" type="float">
+  Opacity of the chart sectors (`leaf.opacity` in Plotly), between `0` and `1`.
+</ParamField>
+
+<ParamField path="opts.marker_width" type="int">
+  Width of the border line between adjacent sectors (`marker.line.width` in Plotly).
+</ParamField>
+
+</Accordion>
+
+<Accordion title="vis.image">
+
+Displays a single image. The input tensor must be `C x H x W` (channel-first).
+
+<ParamField path="opts.jpgquality" type="number">
+  JPEG compression quality, `0`–`100`. When set, the image is encoded as JPEG to reduce file size. When omitted, the image is saved as PNG.
+</ParamField>
+
+<ParamField path="opts.caption" type="string">
+  Caption text displayed below the image.
+</ParamField>
+
+<ParamField path="opts.store_history" type="boolean">
+  Retain all images sent to the same window and attach a slider so you can browse the history. You must pass this opt on every subsequent update to the same window.
+</ParamField>
+
+<Tip>
+  Hold **Alt** over an image pane to see the cursor's x/y coordinates. Use **Ctrl+scroll** to zoom, **Alt+scroll** to pan vertically, and **Alt+Shift+scroll** to pan horizontally. Double-click to reset the view.
+</Tip>
+
+</Accordion>
+
+<Accordion title="vis.images">
+
+Displays a list or batch of images arranged in a grid.
+
+<ParamField path="opts.nrow" type="number">
+  Number of images per row in the grid.
+</ParamField>
+
+<ParamField path="opts.padding" type="number">
+  Padding in pixels applied equally on all four sides of each image.
+</ParamField>
+
+<ParamField path="opts.jpgquality" type="number">
+  JPEG compression quality, `0`–`100`. Omit to save as PNG.
+</ParamField>
+
+<ParamField path="opts.caption" type="string">
+  Caption text displayed below the image grid.
+</ParamField>
+
+</Accordion>
+
+<Accordion title="vis.audio">
+
+Plays an audio waveform or file. Accepts a filename or an `N`-length tensor (or `N x 2` for stereo).
+
+<ParamField path="opts.sample_frequency" type="integer" default="44100">
+  Sample rate in Hz used when converting a tensor input to a wave file.
+</ParamField>
+
+<Note>
+  Some versions of Chrome are known not to play the wave files Visdom generates. Firefox and Safari are reliable alternatives.
+</Note>
+
+</Accordion>
+
+<Accordion title="vis.video">
+
+Plays a video file or a tensor of frames (`L x H x W x C`).
+
+<ParamField path="opts.fps" type="integer" default="25">
+  Frames per second for tensor input. Not applied when playing from a file.
+</ParamField>
+
+<Note>
+  Tensor input requires `ffmpeg` to be installed. Playback depends on browser support for the Theora codec in an OGG container (supported by Chrome).
+</Note>
+
+</Accordion>
+
+</AccordionGroup>

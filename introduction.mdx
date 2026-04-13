@@ -1,0 +1,67 @@
+---
+title: "Visdom: flexible data visualization for Python"
+description: "Visdom is an open-source visualization tool that lets you stream plots, images, audio, and video to a live browser dashboard from Python."
+---
+
+Visdom is a browser-based visualization server for Python. Your scripts send data — plots, images, text, audio, video — to a lightweight Tornado server, which renders everything as interactive Plotly charts and media panes in your browser. It is designed for scientific experimentation: monitor a training run in real time, inspect tensors as images, compare experiments side by side, and share dashboards with collaborators via URL.
+
+## Key capabilities
+
+<CardGroup cols={2}>
+  <Card title="Rich chart types" icon="chart-bar">
+    Scatter, line, heatmap, bar, histogram, boxplot, surface, contour, quiver, mesh, sunburst, and dual-axis line plots — all powered by Plotly.
+  </Card>
+  <Card title="Media panes" icon="photo-film">
+    Display images, grids of images, audio waveforms, videos, SVGs, and Matplotlib figures alongside your data plots.
+  </Card>
+  <Card title="Live updates" icon="rotate">
+    Append data to an existing window with `update='append'` — no need to re-send the entire dataset on every step.
+  </Card>
+  <Card title="Environments" icon="folder-tree">
+    Partition visualizations into named environments. Share a specific environment by URL and compare envs side by side.
+  </Card>
+  <Card title="Python callbacks" icon="arrow-pointer">
+    Register Python handlers that fire when a user clicks an image, presses a key, or updates a property pane in the browser.
+  </Card>
+  <Card title="Offline mode" icon="file-lines">
+    Log all plot calls to a file when you have no server available, then replay the log to any Visdom server later.
+  </Card>
+</CardGroup>
+
+## How it works
+
+Visdom has two main components:
+
+1. **The server** — a Python process (`visdom` command) that serves the web UI and accepts connections from clients.
+2. **The Python client** — the `visdom.Visdom()` object in your script that sends visualization data to the server over HTTP and WebSocket.
+
+```
+Your Python script
+      │
+      │  HTTP / WebSocket
+      ▼
+  Visdom server (localhost:8097)
+      │
+      │  Browser
+      ▼
+  Interactive dashboard
+```
+
+The server stores environment state on disk (default: `~/.visdom/`), so your visualizations persist across page reloads and server restarts.
+
+## Get started
+
+<CardGroup cols={2}>
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Install and run Visdom, then create your first plot in under 5 minutes.
+  </Card>
+  <Card title="Concepts" icon="lightbulb" href="/concepts">
+    Learn about windows, environments, state, and views.
+  </Card>
+  <Card title="API Reference" icon="code" href="/api/client">
+    Full reference for the Visdom Python client constructor and all methods.
+  </Card>
+  <Card title="Plotting" icon="chart-line" href="/api/plotting">
+    Every plot type with parameters and examples.
+  </Card>
+</CardGroup>

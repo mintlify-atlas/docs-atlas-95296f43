@@ -1,0 +1,79 @@
+---
+title: "Authenticate with the Visdom server"
+description: "Secure your Visdom server with username and password login, configure credentials via environment variables, and connect authenticated Python clients."
+---
+
+By default the Visdom server is open to anyone who can reach it on the network. When you pass `-enable_login`, the server requires a valid username and password before granting access to the dashboard or accepting data from Python clients.
+
+<Warning>
+  If your server is reachable from a public network or a shared machine, always start it with `-enable_login`. An unauthenticated Visdom server accepts arbitrary data and commands from any client that can reach its port.
+</Warning>
+
+## Starting the server with authentication
+
+Pass the `-enable_login` flag when starting the server:
+
+```bash
+visdom -enable_login
+```
+
+The server will prompt you to enter credentials interactively:
+
+```
+Please input your username: myuser
+Please input your password:
+```
+
+The password is not echoed to the terminal. After you confirm the credentials, the server starts and a secure cookie file is written to `~/.visdom/COOKIE_SECRET`.
+
+## Using environment variables
+
+If you are launching the server from a script or a Jupyter notebook, interactive prompts are not practical. Set the following environment variables instead:
+
+| Variable | Description |
+|---|---|
+| `VISDOM_USERNAME` | Username for the login credential |
+| `VISDOM_PASSWORD` | Password for the login credential |
+| `VISDOM_USE_ENV_CREDENTIALS` | Set to `1` to read credentials from the variables above instead of prompting |
+| `VISDOM_COOKIE` | Cookie value to use when no cookie file exists yet (or when `-force_new_cookie` is set) |
+
+Example startup with environment variables:
+
+```bash
+VISDOM_USERNAME=username
+VISDOM_PASSWORD=password
+VISDOM_USE_ENV_CREDENTIALS=1 visdom -enable_login
+```
+
+<Note>
+  If `VISDOM_USE_ENV_CREDENTIALS=1` is set but `VISDOM_USERNAME` or `VISDOM_PASSWORD` are missing, the server will print a warning and exit. Make sure all three variables are set before running the command.
+</Note>
+
+## Resetting the cookie secret
+
+Browser login sessions are tied to the cookie secret stored in `~/.visdom/COOKIE_SECRET`. To invalidate all existing sessions and generate a fresh secret, add `-force_new_cookie`:
+
+```bash
+visdom -enable_login -force_new_cookie
+```
+
+You can supply the new cookie value via the `VISDOM_COOKIE` environment variable when using non-interactive mode:
+
+```bash
+VISDOM_USERNAME=myuser
+VISDOM_PASSWORD=mypassword
+VISDOM_COOKIE=my-random-secret-value
+VISDOM_USE_ENV_CREDENTIALS=1 visdom -enable_login -force_new_cookie
+```
+
+## Connecting a Python client with authentication
+
+When the server has `-enable_login` enabled, pass `username` and `password` when creating the `Visdom` object:
+
+```python
+import visdom
+
+vis = visdom.Visdom(username='myuser', password='mypassword')
+```
+
+Clients that do not supply valid credentials will fail to connect. All other `Visdom()` arguments (such as `server`, `port`, and `env`) work the same way as in unauthenticated mode.

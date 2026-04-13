@@ -1,0 +1,77 @@
+---
+title: "Customize the Visdom UI with CSS"
+description: "Override Visdom's default styles with a custom style.css file in your user config or env directory for global or project-specific theming."
+---
+
+Visdom serves a custom CSS file alongside its default stylesheet, letting you override colors, fonts, spacing, and any other visual aspect of the browser UI. You can apply styles globally (for all projects) or on a per-environment basis.
+
+## Custom CSS locations
+
+Visdom looks for a `style.css` file in two places, in priority order:
+
+| Scope | Location |
+|-------|----------|
+| Global (all envs) | User config directory (see below) |
+| Project-specific | Your `-env_path` directory |
+
+**User config directory by OS:**
+
+<Tabs>
+  <Tab title="Linux">
+    ```
+    ~/.config/visdom/style.css
+    ```
+  </Tab>
+  <Tab title="macOS">
+    ```
+    ~/Library/Preferences/visdom/style.css
+    ```
+  </Tab>
+  <Tab title="Windows">
+    ```
+    %APPDATA%\visdom\style.css
+    ```
+  </Tab>
+</Tabs>
+
+Place `style.css` in your user config directory to apply styles to every Visdom session, or place it in the directory pointed to by `-env_path` for project-scoped styles only.
+
+## Example: change the background color
+
+```css
+/* style.css */
+body {
+  background-color: #1a1a2e;
+  color: #e0e0e0;
+}
+
+.window-header {
+  background-color: #16213e;
+}
+```
+
+Restart the Visdom server after adding or modifying `style.css` to pick up the changes.
+
+## Editing plot parameters in the UI
+
+Every plot window has an **edit button** (pencil icon, top-right corner). Clicking it opens a property panel listing all the Plotly layout parameters for that plot. You can change values — title, axis labels, colors — and the plot updates live without touching your Python code.
+
+Click the edit button again to close the panel.
+
+## Smoothing line plots
+
+Line plot windows display a **`~` button** in the top-right corner. Clicking it enables [Savitzky-Golay smoothing](https://en.wikipedia.org/wiki/Savitzky%E2%80%93Golay_filter) on all lines in that window. This is useful for noisy training curves.
+
+The smoothing is purely visual — it does not affect the underlying data.
+
+## WebGL for large datasets
+
+For scatter and line plots with many thousands of points, pass `opts={'webgl': True}` to use WebGL rendering instead of SVG. This significantly improves performance.
+
+```python
+vis.scatter(X=large_array, opts=dict(webgl=True))
+```
+
+<Warning>
+  Browsers allow only a limited number of WebGL contexts per page. Use `webgl=True` sparingly — only on windows where performance is a real concern.
+</Warning>

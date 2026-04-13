@@ -1,0 +1,128 @@
+---
+title: "Manage environments in Visdom"
+description: "Use Visdom environments to partition, share, compare, and persist separate visualization spaces. Access envs by URL and organize them hierarchically."
+---
+
+Environments are named namespaces that partition your Visdom visualization space. Each environment holds its own independent set of windows, and its state is stored persistently across server restarts. You can think of environments as separate dashboards — useful for isolating experiments, sharing results with collaborators, or comparing runs side by side.
+
+## The default environment
+
+Every Visdom server starts with an environment called `main`. When you connect to `http://localhost:8097`, you land in `main` by default. If you do not specify an environment in your code, all plots go to `main`.
+
+## Creating environments
+
+You can create a new environment in two ways:
+
+<Steps>
+  <Step title="Create via the UI">
+    Open the folder icon in the Visdom toolbar to bring up the environment management dialog. Type a new name into the save field and click **Save** to create and switch to that environment.
+  </Step>
+  <Step title="Create programmatically">
+    Pass an `env` argument when constructing the `Visdom` object to set a default environment for all subsequent calls:
+
+    ```python
+    import visdom
+
+    vis = visdom.Visdom(env="my_experiment")
+    vis.line([0, 1, 2], [0, 1, 4])  # goes to "my_experiment"
+    ```
+
+    You can also override the environment per plot call, regardless of the default:
+
+    ```python
+    vis = visdom.Visdom()
+    vis.line([0, 1, 2], [0, 1, 4], env="run_1")
+    vis.line([0, 1, 2], [0, 2, 3], env="run_2")
+    ```
+  </Step>
+</Steps>
+
+## Accessing environments by URL
+
+Each environment is accessible at a stable URL:
+
+```
+http://localhost:8097/env/main
+http://localhost:8097/env/my_experiment
+```
+
+If your Visdom server is publicly hosted, you can share these URLs so collaborators can view your visualizations directly in their browser without any additional setup.
+
+## Hierarchical naming
+
+Environments are organized hierarchically based on their names. The first underscore (`_`) in an environment name separates the parent group from the child name in the UI selector. The `/` character is treated identically to `_` for this purpose.
+
+For example, the environments `imagenet_baseline`, `imagenet_ablation`, and `imagenet_final` all appear grouped under `imagenet` in the selector.
+
+<Note>
+Both `_` and `/` affect the hierarchy. Naming an environment `project/run_1` is equivalent to `project_run_1` — both produce a two-level hierarchy.
+</Note>
+
+## Selecting environments
+
+The environment selector in the top-left of the Visdom UI lets you search and switch between environments. Selecting an environment queries the server for all windows that belong to it and displays them on the canvas.
+
+## Comparing environments
+
+You can select multiple environments simultaneously using the checkboxes in the environment selector. When multiple environments are selected, Visdom merges windows that share the same title into a single combined plot, and adds a compare legend pane that maps a number to each selected environment. Legend labels in merged plots follow the pattern `{number}_{original_name}`.
+
+<Warning>
+The compare view is not robust to high-throughput data. Every plot update in a selected environment triggers a full regeneration of the merged comparison. If you need to compare two rapidly-updating plots, place them in the same window within a single environment instead.
+</Warning>
+
+## Clearing environments
+
+Click the eraser button in the toolbar to remove all windows from the current environment. The environment itself remains — it is simply emptied and ready for new plots.
+
+## Managing environments
+
+The folder icon opens a dialog where you can:
+
+- **Fork** the current environment into a new named environment (copies all windows and their positions)
+- **Force save** the current environment state to disk
+- **Delete** any existing environment
+
+<Tip>
+Fork an environment before making edits. This preserves the original state in a separate env while you work in the new fork.
+</Tip>
+
+## Environment storage
+
+Environment state is stored as JSON files on the server filesystem.
+
+| Setting | Default path |
+|---|---|
+| Environment files | `~/.visdom/` |
+| Custom path | Passed via `-env_path` on startup |
+
+To permanently delete an environment, either use the delete button in the UI dialog or remove the corresponding `.json` file from the env directory.
+
+By default, Visdom loads environments lazily — only when a user requests them. To pre-cache all environments at startup, start the server with the `-eager_data_loading` flag:
+
+```bash
+visdom -eager_data_loading
+```
+
+## Python API
+
+Three methods let you manage environments programmatically:
+
+```python
+import visdom
+
+vis = visdom.Visdom()
+
+# List all environments on the server
+env_list = vis.get_env_list()
+print(env_list)  # e.g. ['main', 'run_1', 'run_2']
+
+# Fork an existing environment into a new one
+vis.fork_env(prev_eid="run_1", eid="run_1_backup")
+
+# Delete an environment entirely (irreversible)
+vis.delete_env(env="run_1_backup")
+```
+
+<Warning>
+`delete_env` permanently removes all data for the environment. This action cannot be undone.
+</Warning>

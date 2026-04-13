@@ -1,0 +1,156 @@
+---
+title: "Handle browser events with Python callbacks"
+description: "Register Python event handlers on Visdom windows to react to clicks, keypresses, and property updates from the browser UI in real time."
+---
+
+Visdom's callback system lets your Python code respond to user interactions in the browser. When a user clicks an image, presses a key, or edits a property value, Visdom sends an event over WebSocket to your running Python process, where your registered handler function is called with the event data.
+
+## How it works
+
+Callbacks require `use_incoming_socket=True` (the default) when constructing the Visdom client. Once enabled, you can register one or more handler functions per window.
+
+```python
+import visdom
+
+vis = visdom.Visdom()  # use_incoming_socket=True by default
+```
+
+## Registering and clearing handlers
+
+```python
+def my_handler(event):
+    print(event['event_type'], event['target'])
+
+# Register a handler for a specific window
+vis.register_event_handler(my_handler, win_id='my_window')
+
+# Remove all handlers from a window
+vis.clear_event_handlers(win_id='my_window')
+```
+
+Multiple handlers can be registered to the same window — they are all called when an event occurs.
+
+## Event dict fields
+
+Every event delivered to your handler contains at minimum:
+
+| Field | Description |
+|-------|-------------|
+| `event_type` | String identifying the type of event (see below) |
+| `pane_data` | Full stored contents of the window (layout and content) |
+| `eid` | Current environment ID |
+| `target` | Window ID the event was triggered on |
+
+## Event types
+
+<AccordionGroup>
+  <Accordion title="Close — window closed">
+    Triggered when the user closes a window with the × button. The event dict contains only the base fields above.
+
+    ```python
+    def on_close(event):
+        if event['event_type'] == 'Close':
+            print(f"Window {event['target']} was closed")
+
+    vis.register_event_handler(on_close, win_id=win)
+    ```
+  </Accordion>
+
+  <Accordion title="KeyPress — keyboard event">
+    Triggered when a key is pressed while the window is focused.
+
+    **Additional fields:**
+
+    | Field | Description |
+    |-------|-------------|
+    | `key` | String representation of the key, with modifiers applied (e.g. `'A'` for Shift+a) |
+    | `key_code` | JavaScript `event.keyCode` — the raw key code without modifiers |
+
+    ```python
+    def on_key(event):
+        if event['event_type'] == 'KeyPress':
+            print(f"Key pressed: {event['key']} (code {event['key_code']})")
+
+    vis.register_event_handler(on_key, win_id=win)
+    ```
+  </Accordion>
+
+  <Accordion title="PropertyUpdate — property pane edited">
+    Triggered when the user changes a value in a `vis.properties()` pane.
+
+    **Additional fields:**
+
+    | Field | Description |
+    |-------|-------------|
+    | `propertyId` | Zero-based index of the property in the list passed to `vis.properties()` |
+    | `value` | New value of the property |
+
+    ```python
+    properties = [
+        {'type': 'text',     'name': 'Label',    'value': 'hello'},
+        {'type': 'number',   'name': 'Steps',    'value': '100'},
+        {'type': 'checkbox', 'name': 'Enabled',  'value': True},
+        {'type': 'button',   'name': 'Run',      'value': 'Start'},
+        {'type': 'select',   'name': 'Mode',     'value': 0,
+         'values': ['Train', 'Eval']},
+    ]
+    prop_win = vis.properties(properties)
+
+    def on_prop_update(event):
+        if event['event_type'] == 'PropertyUpdate':
+            idx = event['propertyId']
+            val = event['value']
+            print(f"Property {properties[idx]['name']} changed to {val}")
+
+    vis.register_event_handler(on_prop_update, win_id=prop_win)
+    ```
+  </Accordion>
+
+  <Accordion title="Click — image pane clicked">
+    Triggered when the user clicks inside an image pane (`vis.image()`).
+
+    **Additional fields:**
+
+    | Field | Description |
+    |-------|-------------|
+    | `image_coord` | Dict with `x` and `y` — click coordinates in the image's own coordinate frame (accounts for zoom/pan) |
+
+    ```python
+    img_win = vis.image(np.random.rand(3, 256, 256))
+
+    def on_click(event):
+        if event['event_type'] == 'Click':
+            x = event['image_coord']['x']
+            y = event['image_coord']['y']
+            print(f"Clicked at image coordinate ({x}, {y})")
+
+    vis.register_event_handler(on_click, win_id=img_win)
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Full example: editable text pad
+
+This pattern from the Visdom demo creates a text box that a user can edit in the browser, with the new value sent back to Python:
+
+```python
+import visdom
+
+vis = visdom.Visdom()
+
+# Create a properties pane with a text input
+txt = 'Edit me in the browser!'
+properties = [{'type': 'text', 'name': 'Text', 'value': txt}]
+prop_win = vis.properties(properties)
+
+def update_text(event):
+    if event['event_type'] == 'PropertyUpdate':
+        new_text = event['value']
+        vis.text(new_text, win='text_display')
+
+vis.text(txt, win='text_display')
+vis.register_event_handler(update_text, win_id=prop_win)
+
+# Keep the script alive to receive events
+input("Press Enter to stop...\n")
+```

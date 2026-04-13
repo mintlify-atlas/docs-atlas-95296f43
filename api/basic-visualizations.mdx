@@ -1,0 +1,290 @@
+---
+title: "Basic visualization methods in Visdom"
+description: "Reference for Visdom's core display methods: image, images, text, properties, audio, video, svg, matplot, plotlyplot, embeddings, and save."
+---
+
+Visdom's basic visualization methods let you display any type of media — images, text, audio, video, SVGs, and Matplotlib figures — alongside your Plotly charts. Each method creates or updates a window on the server and returns the window ID (`win`) for subsequent updates.
+
+## vis.image
+
+Display a single image from a `CxHxW` tensor.
+
+```python
+vis.image(img, win=None, env=None, opts={})
+```
+
+<Warning>
+  Most Python image libraries (OpenCV, PIL, Matplotlib) return images in `HxWxC` format. You must transpose before passing to `vis.image`:
+  ```python
+  img = img.transpose(2, 0, 1)   # NumPy: HxWxC → CxHxW
+  img = img.permute(2, 0, 1)     # PyTorch: HxWxC → CxHxW
+  ```
+</Warning>
+
+**Options:**
+
+<ParamField path="opts.jpgquality" type="number">
+  JPEG quality (0–100). If set, image is saved as JPEG to reduce file size. If not set, saved as PNG.
+</ParamField>
+
+<ParamField path="opts.caption" type="string">
+  Caption displayed below the image.
+</ParamField>
+
+<ParamField path="opts.store_history" type="boolean">
+  Keep all images sent to this window and attach a slider to browse history. Must be set consistently on every update to this window.
+</ParamField>
+
+```python
+import visdom, numpy as np
+
+vis = visdom.Visdom()
+img = np.random.rand(3, 256, 256)  # CxHxW
+vis.image(img, opts=dict(caption='Random noise', jpgquality=75))
+```
+
+<Tip>
+  Inside an image pane: Alt+hover shows x/y coordinates. Ctrl+scroll zooms. Alt+scroll pans vertically. Alt+Shift+scroll pans horizontally. Double-click resets the view.
+</Tip>
+
+---
+
+## vis.images
+
+Display a grid of images from a `BxCxHxW` tensor or a list of same-size images.
+
+```python
+vis.images(tensor, nrow=8, padding=2, win=None, env=None, opts={})
+```
+
+<ParamField path="nrow" type="number">
+  Number of images per row in the grid.
+</ParamField>
+
+<ParamField path="padding" type="number">
+  Pixel padding around each image, applied equally on all four sides.
+</ParamField>
+
+<ParamField path="opts.jpgquality" type="number">
+  JPEG quality (0–100).
+</ParamField>
+
+<ParamField path="opts.caption" type="string">
+  Caption for the image grid.
+</ParamField>
+
+```python
+images = np.random.rand(16, 3, 64, 64)  # BxCxHxW
+vis.images(images, nrow=4, opts=dict(caption='16 random images'))
+```
+
+---
+
+## vis.text
+
+Display arbitrary HTML text in a window.
+
+```python
+vis.text(text, win=None, env=None, opts={})
+```
+
+```python
+vis.text('<h2>Training complete</h2><p>Final loss: <b>0.023</b></p>')
+```
+
+---
+
+## vis.properties
+
+Display an editable properties pane. Combine with [callbacks](/guides/callbacks) to react to user changes.
+
+```python
+vis.properties(properties, win=None, env=None, opts={})
+```
+
+`properties` is a list of dicts, each with `type`, `name`, and `value` keys.
+
+**Supported types:**
+
+| type | value | notes |
+|------|-------|-------|
+| `text` | string | Free text input |
+| `number` | decimal | Numeric input |
+| `button` | string | Button label; fires `PropertyUpdate` on click |
+| `checkbox` | boolean | Rendered as a checkbox |
+| `select` | integer (index) | Also requires `values` list |
+
+```python
+properties = [
+    {'type': 'text',     'name': 'Run name',  'value': 'exp_01'},
+    {'type': 'number',   'name': 'Epochs',    'value': '50'},
+    {'type': 'checkbox', 'name': 'Debug',     'value': False},
+    {'type': 'button',   'name': 'Action',    'value': 'Start'},
+    {'type': 'select',   'name': 'Optimizer', 'value': 0,
+     'values': ['Adam', 'SGD', 'RMSProp']},
+]
+win = vis.properties(properties)
+```
+
+---
+
+## vis.audio
+
+Play audio from a file path or an `N`-element waveform tensor (use `Nx2` for stereo).
+
+```python
+vis.audio(audiofile=None, tensor=None, win=None, env=None, opts={})
+```
+
+<ParamField path="opts.sample_frequency" type="integer">
+  Sample rate in Hz. Default: `44100`.
+</ParamField>
+
+```python
+import numpy as np
+
+# Generate a 1-second 440 Hz sine wave
+sr = 44100
+t = np.linspace(0, 1, sr)
+wave = np.sin(2 * np.pi * 440 * t)
+vis.audio(tensor=wave, opts=dict(sample_frequency=sr))
+```
+
+<Note>
+  Some versions of Chrome may not play wave files generated from tensors. Firefox and Safari work reliably.
+</Note>
+
+---
+
+## vis.video
+
+Play a video from a file or a `LxHxWxC` tensor of frames.
+
+```python
+vis.video(videofile=None, tensor=None, win=None, env=None, opts={})
+```
+
+<ParamField path="opts.fps" type="integer">
+  Frames per second. Default: `25`. Only applies to tensor input.
+</ParamField>
+
+<Note>
+  Tensor input requires `ffmpeg` to be installed. Browser support depends on codec — Chrome supports OGG/Theora.
+</Note>
+
+```python
+vis.video(videofile='/path/to/clip.mp4')
+```
+
+---
+
+## vis.svg
+
+Display an SVG object from a string or file.
+
+```python
+vis.svg(svgstr=None, svgfile=None, win=None, env=None, opts={})
+```
+
+```python
+svg = '<svg height="100" width="100"><circle cx="50" cy="50" r="40" fill="blue"/></svg>'
+vis.svg(svgstr=svg)
+```
+
+---
+
+## vis.matplot
+
+Display a Matplotlib figure.
+
+```python
+vis.matplot(plot, win=None, env=None, opts={})
+```
+
+<ParamField path="opts.resizable" type="boolean">
+  Resize the plot to match the pane size. Requires `beautifulsoup4` and `lxml`.
+</ParamField>
+
+```python
+import matplotlib.pyplot as plt
+
+fig, ax = plt.subplots()
+ax.plot([1, 2, 3], [4, 5, 6])
+ax.set_title('Matplotlib in Visdom')
+vis.matplot(fig)
+plt.close(fig)
+```
+
+<Note>
+  `vis.matplot` uses a different rendering backend than Plotly-based plots and is less efficient. Many matplot windows can degrade Visdom performance.
+</Note>
+
+---
+
+## vis.plotlyplot
+
+Display a Plotly `Figure` object directly. Useful for chart types not natively wrapped by Visdom.
+
+```python
+vis.plotlyplot(figure, win=None, env=None)
+```
+
+Requires the `plotly` Python package (`pip install plotly`).
+
+```python
+import plotly.graph_objects as go
+
+fig = go.Figure(data=go.Scatter(x=[1, 2, 3], y=[4, 5, 6], mode='lines+markers'))
+fig.update_layout(title='Custom Plotly figure')
+vis.plotlyplot(fig)
+```
+
+---
+
+## vis.embeddings
+
+Visualize high-dimensional feature vectors using Barnes-Hut t-SNE.
+
+```python
+vis.embeddings(features, labels, data_getter=None, data_type=None, win=None, env=None)
+```
+
+<ParamField path="features" type="list">
+  List of tensors to embed.
+</ParamField>
+
+<ParamField path="labels" type="list">
+  Corresponding label for each feature vector. Up to 10 unique labels are supported with distinct colors.
+</ParamField>
+
+<ParamField path="data_getter" type="function">
+  Optional function that takes an index and returns a summary of that feature (e.g., an HTML string). Requires `data_type` to also be set.
+</ParamField>
+
+<ParamField path="data_type" type="string">
+  Currently only `'html'` is supported.
+</ParamField>
+
+<Note>
+  Embeddings require the `bhtsne` backend. Clone it into `py/visdom/extra_deps/bhtsne/` and follow the installation steps on that repository.
+</Note>
+
+You can draw a lasso in the UI to select a subset of points and re-run t-SNE on just that subset.
+
+---
+
+## vis.save
+
+Serialize one or more environments to disk on the server.
+
+```python
+vis.save(envs)
+```
+
+<ParamField path="envs" type="list[str]">
+  List of environment IDs to save.
+</ParamField>
+
+```python
+vis.save(['main', 'training', 'validation'])
+```

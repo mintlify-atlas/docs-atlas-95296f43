@@ -1,0 +1,99 @@
+---
+title: "Visdom concepts: windows, envs, and state"
+description: "Understand how Visdom organizes visualizations using windows, environments, views, and persistent state — the building blocks of every dashboard."
+---
+
+Visdom organizes everything you visualize around four core ideas: **windows** (individual panes that hold a plot or media), **environments** (named groups of windows), **state** (persistent storage of your layout and data), and **views** (saved arrangements of windows within an environment). Understanding these makes it much easier to build effective dashboards.
+
+## Windows
+
+A window is a single pane in the Visdom UI. Every call to a visualization method — `vis.line(...)`, `vis.image(...)`, `vis.text(...)` — creates or updates a window.
+
+- **Drag** windows by their title bar to rearrange your dashboard.
+- **Resize** windows by dragging their edges.
+- **Close** windows with the × button, or programmatically with `vis.close(win, env)`.
+- **Download** the content of a window (plots as SVG) using the download button.
+
+Each plotting method returns the `win` ID of the window it created or updated. Pass that ID back in subsequent calls to update the same window.
+
+```python
+import visdom
+import numpy as np
+
+vis = visdom.Visdom()
+
+# Create a line plot and capture its window ID
+win = vis.line(Y=np.array([1, 2, 3]), X=np.array([1, 2, 3]))
+
+# Append a new data point to the same window
+vis.line(Y=np.array([4]), X=np.array([4]), win=win, update='append')
+```
+
+<Tip>
+  Use your browser's zoom (Ctrl+scroll or Cmd+scroll) to adjust the overall scale of the UI when you have many windows.
+</Tip>
+
+## Environments
+
+An **environment** is a named namespace that contains its own independent pool of windows. Environments are stored persistently on disk and survive server restarts.
+
+- The default environment is called `main`.
+- You can specify which environment a plot goes to with the `env` parameter on any visualization call, or set a default at construction time with `visdom.Visdom(env='my-env')`.
+- Access a specific environment directly by URL: `http://localhost:8097/env/my-env`.
+- Environments are **hierarchically organized** by the first `_` in their name — so `exp_run1` and `exp_run2` appear as children of `exp`.
+
+```python
+vis = visdom.Visdom(env='training')
+vis.line(Y=np.array([0.5, 0.3, 0.2]), X=np.array([1, 2, 3]))
+# This plot goes to the 'training' environment
+```
+
+### Comparing environments
+
+Select multiple environments in the environment selector to compare them. Visdom finds windows with matching titles across all selected environments and overlays them in a single plot, adding a numbered compare legend.
+
+<Note>
+  Comparing environments that are receiving high-frequency updates is not recommended. Every incoming update triggers a re-generation of the comparison view. For high-throughput comparison, share a single window across both runs instead.
+</Note>
+
+### Managing environments
+
+Click the **folder icon** in the toolbar to open the environment management dialog. From there you can:
+
+- **Save** the current environment state to disk (also done automatically).
+- **Fork** the current environment to a new name.
+- **Delete** any existing environment (irreversible).
+
+Environment files are stored as JSON in `~/.visdom/` (or the path you set with `-env_path`). You can delete an environment by removing its `.json` file.
+
+## State and persistence
+
+Visdom automatically caches your visualizations. If you reload the browser, your windows reappear. You can also explicitly save an environment's state:
+
+```python
+vis.save(['main', 'training'])
+```
+
+This serializes both environments to disk, including window positions.
+
+**Forking** an environment (via `vis.fork_env(prev_eid, eid)` or the UI) creates a copy under a new name — useful for snapshotting a state before making changes.
+
+## Filter
+
+The **filter** field in the toolbar accepts a regular expression. Only windows whose titles match the pattern are shown. Clearing the filter restores all windows.
+
+<Tip>
+  If you save your view before filtering, clearing the filter restores the saved layout automatically.
+</Tip>
+
+## Views
+
+A **view** is a saved snapshot of the position and size of every window in an environment. You can save multiple views and switch between them using the view dropdown.
+
+- Save a view with the folder icon — it is saved to `~/.visdom/view/layouts.json`.
+- Reload a saved view from the dropdown to restore all window positions and sizes.
+- Use the **repack** button (9-box icon) to automatically pack windows into a compact grid.
+
+<Note>
+  Saved views are static. When you select a saved view to edit, Visdom copies it to a "current" view first. Changes you make do not modify the saved view until you explicitly save again.
+</Note>

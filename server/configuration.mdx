@@ -1,0 +1,80 @@
+---
+title: "Visdom server configuration options"
+description: "Configure the Visdom server port, hostname, base URL, environment path, logging level, and data loading behavior using command-line flags."
+---
+
+The Visdom server accepts a set of command-line flags that let you control where it listens, how it stores data, and how it behaves at startup. All flags are optional — sensible defaults are used when a flag is omitted.
+
+## Available options
+
+<ParamField path="-port" type="integer" default="8097">
+  The port the server listens on.
+</ParamField>
+
+<ParamField path="--hostname" type="string" default="localhost">
+  The hostname the server binds to. Set this to `0.0.0.0` to accept connections on all interfaces. Note: this flag uses two dashes (`--hostname`) unlike the other flags.
+</ParamField>
+
+<ParamField path="-base_url" type="string" default="/">
+  The base URL prefix for all server routes. Must start with `/` and must **not** end with `/`. Useful when serving Visdom behind a reverse proxy at a sub-path.
+</ParamField>
+
+<ParamField path="-env_path" type="string" default="~/.visdom/">
+  Directory where serialized environment sessions are stored and reloaded from. Visdom reads `.json` environment files from this path on demand.
+</ParamField>
+
+<ParamField path="-logging_level" type="string | integer" default="INFO">
+  Controls the verbosity of server logs. Accepts standard Python logging level names (`DEBUG`, `INFO`, `WARNING`, `ERROR`, `CRITICAL`) or their corresponding integer values (e.g. `20` for `INFO`).
+</ParamField>
+
+<ParamField path="-readonly" type="flag">
+  Start the server in read-only mode. Clients can view existing visualizations but cannot create or modify any data.
+</ParamField>
+
+<ParamField path="-enable_login" type="flag">
+  Require a username and password to access the server. When set, the server prompts for credentials on startup. See [Authentication](/server/authentication) for details.
+</ParamField>
+
+<ParamField path="-force_new_cookie" type="flag">
+  Generate a new secure cookie secret, invalidating any existing browser login sessions. Requires `-enable_login`.
+</ParamField>
+
+<ParamField path="-bind_local" type="flag">
+  Restrict the server to accept connections from `127.0.0.1` only, regardless of the configured hostname. Use this to prevent accidental exposure on a network interface.
+</ParamField>
+
+<ParamField path="-eager_data_loading" type="flag">
+  By default, Visdom loads environment files lazily the first time a user requests them. Setting this flag pre-fetches all environments from `-env_path` into memory when the server starts.
+</ParamField>
+
+## Example commands
+
+Start the server on a custom port:
+
+```bash
+visdom -port 8080
+```
+
+Listen on all network interfaces and use a custom environment directory:
+
+```bash
+visdom --hostname 0.0.0.0 -env_path /data/visdom_envs
+```
+
+Start a read-only server accessible only from localhost with debug logging:
+
+```bash
+visdom -readonly -bind_local -logging_level DEBUG
+```
+
+Serve Visdom under a sub-path (e.g. behind a reverse proxy at `/vis`):
+
+```bash
+visdom -base_url /vis
+```
+
+Pre-load all saved environments on startup:
+
+```bash
+visdom -eager_data_loading
+```
